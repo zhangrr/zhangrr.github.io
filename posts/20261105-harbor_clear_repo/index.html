@@ -1,0 +1,440 @@
+<!doctype html><html lang=zh dir=auto data-theme=auto><head><meta charset=utf-8><meta http-equiv=X-UA-Compatible content="IE=edge"><meta name=viewport content="width=device-width,initial-scale=1,shrink-to-fit=no"><meta name=robots content="index, follow"><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3988508441804851" crossorigin=anonymous></script><title>Harbor镜像仓无效镜像的清理 | 八戒的技术博客</title>
+<meta name=keywords content><meta name=description content='公司的Harbor镜像仓是个无比古早的版本：v1.7.1-c3806525，算是无比笨重
+现在的话，肯定用 zot 来搭建了
+Harbor 由于用了近 10 年了，有很多无效的镜像存在，0字节，删不掉，单个仓都有1400多个了
+
+想了很久如何把这个破事给了结，终极大法就是扫描出这些损坏的镜像，然后干脆用 busybox 的最小镜像推上去顶替掉，然后再删掉。
+说老实话，过程一点也不简单！！！！
+首先要安装 skopeo，用这个进行推送，因为新版本Docker的格式已经变了，现在直接拉busybox的镜像，docker push 推不上去，格式不兼容！！！先拿一个TAG来测试：
+apt-get install -y skopeo
+
+docker pull busybox:1.37-musl
+
+docker save busybox:1.37-musl -o /tmp/busybox.tar
+
+export HARBOR_USER=admin
+export HARBOR_PASSWORD=xxxxxxx
+export BAD_TAG=tag-release-202511261018.20251126102001
+
+# 转换格式，推一个试试
+skopeo copy   --format v2s2   docker-archive:/tmp/busybox.tar   "docker://harbor.rendoumi.com/svc/order-service:${BAD_TAG}"
+
+# 然后删除一个试试
+curl -sS -i -X DELETE   -u "$HARBOR_USER:$HARBOR_PASSWORD"  "https://harbor.rendoumi.com/api/repositories/svc/order-service/tags/${BAD_TAG}"
+
+# 回复是200就是没问题了
+HTTP/1.1 200 OK
+Server: nginx
+Date: Mon, 26 Oct 2026 12:22:23 GMT
+Content-Type: text/plain; charset=utf-8
+Content-Length: 0
+Connection: keep-alive
+Set-Cookie: sid=xxxxxxxx; Path=/; HttpOnly
+然后写个Python3的程序来自动清理吧：'><meta name=author content="八戒"><link rel=canonical href=https://rendoumi.com/posts/20261105-harbor_clear_repo/><meta name=google-site-verification content="XYZabc"><meta name=yandex-verification content="XYZabc"><meta name=msvalidate.01 content="XYZabc"><link crossorigin=anonymous href=/assets/css/stylesheet.5d8a858b4ad07d913988e10d3c3dbc8c171f45316a396de8a60d67f44840812d.css integrity="sha256-XYqFi0rQfZE5iOENPD28jBcfRTFqOW3opg1n9EhAgS0=" rel="preload stylesheet" as=style><link rel=icon href=https://rendoumi.com/favicon.ico><link rel=icon type=image/png sizes=16x16 href=https://rendoumi.com/favicon-16x16.png><link rel=icon type=image/png sizes=32x32 href=https://rendoumi.com/favicon-32x32.png><link rel=apple-touch-icon href=https://rendoumi.com/apple-touch-icon.png><link rel=mask-icon href=https://rendoumi.com/%3Clink%20/%20abs%20url%3E><meta name=theme-color content="#2e2e33"><meta name=msapplication-TileColor content="#2e2e33"><link rel=alternate hreflang=zh href=https://rendoumi.com/posts/20261105-harbor_clear_repo/><noscript><style>#theme-toggle,.top-link{display:none}</style><style>@media(prefers-color-scheme:dark){:root{--theme:rgb(29, 30, 32);--entry:rgb(46, 46, 51);--primary:rgb(218, 218, 219);--secondary:rgb(155, 156, 157);--tertiary:rgb(65, 66, 68);--content:rgb(196, 196, 197);--code-block-bg:rgb(46, 46, 51);--code-bg:rgb(55, 56, 62);--border:rgb(51, 51, 51);color-scheme:dark}.list{background:var(--theme)}.toc{background:var(--entry)}}@media(prefers-color-scheme:light){.list::-webkit-scrollbar-thumb{border-color:var(--code-bg)}}</style></noscript><script>window.matchMedia("(prefers-color-scheme: dark)").matches?document.querySelector("html").dataset.theme="dark":document.querySelector("html").dataset.theme="light"</script><meta property="og:url" content="https://rendoumi.com/posts/20261105-harbor_clear_repo/"><meta property="og:site_name" content="八戒的技术博客"><meta property="og:title" content="Harbor镜像仓无效镜像的清理"><meta property="og:description" content='公司的Harbor镜像仓是个无比古早的版本：v1.7.1-c3806525，算是无比笨重
+现在的话，肯定用 zot 来搭建了
+Harbor 由于用了近 10 年了，有很多无效的镜像存在，0字节，删不掉，单个仓都有1400多个了
+想了很久如何把这个破事给了结，终极大法就是扫描出这些损坏的镜像，然后干脆用 busybox 的最小镜像推上去顶替掉，然后再删掉。
+说老实话，过程一点也不简单！！！！
+首先要安装 skopeo，用这个进行推送，因为新版本Docker的格式已经变了，现在直接拉busybox的镜像，docker push 推不上去，格式不兼容！！！先拿一个TAG来测试：
+apt-get install -y skopeo docker pull busybox:1.37-musl docker save busybox:1.37-musl -o /tmp/busybox.tar export HARBOR_USER=admin export HARBOR_PASSWORD=xxxxxxx export BAD_TAG=tag-release-202511261018.20251126102001 # 转换格式，推一个试试 skopeo copy --format v2s2 docker-archive:/tmp/busybox.tar "docker://harbor.rendoumi.com/svc/order-service:${BAD_TAG}" # 然后删除一个试试 curl -sS -i -X DELETE -u "$HARBOR_USER:$HARBOR_PASSWORD" "https://harbor.rendoumi.com/api/repositories/svc/order-service/tags/${BAD_TAG}" # 回复是200就是没问题了 HTTP/1.1 200 OK Server: nginx Date: Mon, 26 Oct 2026 12:22:23 GMT Content-Type: text/plain; charset=utf-8 Content-Length: 0 Connection: keep-alive Set-Cookie: sid=xxxxxxxx; Path=/; HttpOnly 然后写个Python3的程序来自动清理吧：'><meta property="og:locale" content="zh"><meta property="og:type" content="article"><meta property="article:section" content="posts"><meta property="article:published_time" content="2026-11-05T09:00:00+08:00"><meta property="article:modified_time" content="2026-11-05T09:00:00+08:00"><meta property="og:image" content="https://rendoumi.com/%3Clink%20or%20path%20of%20image%20for%20opengraph,%20twitter-cards%3E"><meta name=twitter:card content="summary_large_image"><meta name=twitter:image content="https://rendoumi.com/%3Clink%20or%20path%20of%20image%20for%20opengraph,%20twitter-cards%3E"><meta name=twitter:title content="Harbor镜像仓无效镜像的清理"><meta name=twitter:description content='公司的Harbor镜像仓是个无比古早的版本：v1.7.1-c3806525，算是无比笨重
+现在的话，肯定用 zot 来搭建了
+Harbor 由于用了近 10 年了，有很多无效的镜像存在，0字节，删不掉，单个仓都有1400多个了
+
+想了很久如何把这个破事给了结，终极大法就是扫描出这些损坏的镜像，然后干脆用 busybox 的最小镜像推上去顶替掉，然后再删掉。
+说老实话，过程一点也不简单！！！！
+首先要安装 skopeo，用这个进行推送，因为新版本Docker的格式已经变了，现在直接拉busybox的镜像，docker push 推不上去，格式不兼容！！！先拿一个TAG来测试：
+apt-get install -y skopeo
+
+docker pull busybox:1.37-musl
+
+docker save busybox:1.37-musl -o /tmp/busybox.tar
+
+export HARBOR_USER=admin
+export HARBOR_PASSWORD=xxxxxxx
+export BAD_TAG=tag-release-202511261018.20251126102001
+
+# 转换格式，推一个试试
+skopeo copy   --format v2s2   docker-archive:/tmp/busybox.tar   "docker://harbor.rendoumi.com/svc/order-service:${BAD_TAG}"
+
+# 然后删除一个试试
+curl -sS -i -X DELETE   -u "$HARBOR_USER:$HARBOR_PASSWORD"  "https://harbor.rendoumi.com/api/repositories/svc/order-service/tags/${BAD_TAG}"
+
+# 回复是200就是没问题了
+HTTP/1.1 200 OK
+Server: nginx
+Date: Mon, 26 Oct 2026 12:22:23 GMT
+Content-Type: text/plain; charset=utf-8
+Content-Length: 0
+Connection: keep-alive
+Set-Cookie: sid=xxxxxxxx; Path=/; HttpOnly
+然后写个Python3的程序来自动清理吧：'><script type=application/ld+json>{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"所有文章","item":"https://rendoumi.com/posts/"},{"@type":"ListItem","position":2,"name":"Harbor镜像仓无效镜像的清理","item":"https://rendoumi.com/posts/20261105-harbor_clear_repo/"}]}</script><script type=application/ld+json>{"@context":"https://schema.org","@type":"BlogPosting","headline":"Harbor镜像仓无效镜像的清理","name":"Harbor镜像仓无效镜像的清理","description":"公司的Harbor镜像仓是个无比古早的版本：v1.7.1-c3806525，算是无比笨重\n现在的话，肯定用 zot 来搭建了\nHarbor 由于用了近 10 年了，有很多无效的镜像存在，0字节，删不掉，单个仓都有1400多个了\n想了很久如何把这个破事给了结，终极大法就是扫描出这些损坏的镜像，然后干脆用 busybox 的最小镜像推上去顶替掉，然后再删掉。\n说老实话，过程一点也不简单！！！！\n首先要安装 skopeo，用这个进行推送，因为新版本Docker的格式已经变了，现在直接拉busybox的镜像，docker push 推不上去，格式不兼容！！！先拿一个TAG来测试：\napt-get install -y skopeo docker pull busybox:1.37-musl docker save busybox:1.37-musl -o /tmp/busybox.tar export HARBOR_USER=admin export HARBOR_PASSWORD=xxxxxxx export BAD_TAG=tag-release-202511261018.20251126102001 # 转换格式，推一个试试 skopeo copy --format v2s2 docker-archive:/tmp/busybox.tar \u0026#34;docker://harbor.rendoumi.com/svc/order-service:${BAD_TAG}\u0026#34; # 然后删除一个试试 curl -sS -i -X DELETE -u \u0026#34;$HARBOR_USER:$HARBOR_PASSWORD\u0026#34; \u0026#34;https://harbor.rendoumi.com/api/repositories/svc/order-service/tags/${BAD_TAG}\u0026#34; # 回复是200就是没问题了 HTTP/1.1 200 OK Server: nginx Date: Mon, 26 Oct 2026 12:22:23 GMT Content-Type: text/plain; charset=utf-8 Content-Length: 0 Connection: keep-alive Set-Cookie: sid=xxxxxxxx; Path=/; HttpOnly 然后写个Python3的程序来自动清理吧：\n","keywords":[],"articleBody":"公司的Harbor镜像仓是个无比古早的版本：v1.7.1-c3806525，算是无比笨重\n现在的话，肯定用 zot 来搭建了\nHarbor 由于用了近 10 年了，有很多无效的镜像存在，0字节，删不掉，单个仓都有1400多个了\n想了很久如何把这个破事给了结，终极大法就是扫描出这些损坏的镜像，然后干脆用 busybox 的最小镜像推上去顶替掉，然后再删掉。\n说老实话，过程一点也不简单！！！！\n首先要安装 skopeo，用这个进行推送，因为新版本Docker的格式已经变了，现在直接拉busybox的镜像，docker push 推不上去，格式不兼容！！！先拿一个TAG来测试：\napt-get install -y skopeo docker pull busybox:1.37-musl docker save busybox:1.37-musl -o /tmp/busybox.tar export HARBOR_USER=admin export HARBOR_PASSWORD=xxxxxxx export BAD_TAG=tag-release-202511261018.20251126102001 # 转换格式，推一个试试 skopeo copy --format v2s2 docker-archive:/tmp/busybox.tar \"docker://harbor.rendoumi.com/svc/order-service:${BAD_TAG}\" # 然后删除一个试试 curl -sS -i -X DELETE -u \"$HARBOR_USER:$HARBOR_PASSWORD\" \"https://harbor.rendoumi.com/api/repositories/svc/order-service/tags/${BAD_TAG}\" # 回复是200就是没问题了 HTTP/1.1 200 OK Server: nginx Date: Mon, 26 Oct 2026 12:22:23 GMT Content-Type: text/plain; charset=utf-8 Content-Length: 0 Connection: keep-alive Set-Cookie: sid=xxxxxxxx; Path=/; HttpOnly 然后写个Python3的程序来自动清理吧：\n注意参数，需要从harbor里获得：\n# Harbor的参数 HARBOR_URL = os.getenv(\"HARBOR_URL\", \"https://harbor.rendoumi.com\").rstrip(\"/\") HARBOR_USER = \"admin\" HARBOR_PASSWORD = \"xxxxxxx\" # 仅清理指定项目和仓库 PROJECT_ID = 2 REPOSITORY = \"svc/order-service\" 运行方法：\n# 先预跑一遍，看看 ./clean_harbor.py # 来吧，真的动手删除 ./clean_harbor.py --delete --confirm clear_harbor.py的内容如下：\n#!/usr/bin/env python3 import os import sys import argparse import subprocess import shutil from urllib.parse import quote import requests from requests.auth import HTTPBasicAuth HARBOR_URL = os.getenv(\"HARBOR_URL\", \"https://harbor.rendoumi.com\").rstrip(\"/\") HARBOR_USER = \"admin\" HARBOR_PASSWORD = \"xxxxxxx\" # 仅清理指定项目和仓库 PROJECT_ID = 2 REPOSITORY = \"svc/order-service\" # 用于修复异常 Tag 的本地镜像归档 BUSYBOX_ARCHIVE = \"/tmp/busybox.tar\" # 异常 Tag 的三个特征必须同时满足 ZERO_CREATED_TIME = \"0001-01-01T00:00:00Z\" def create_session(): if not HARBOR_USER or not HARBOR_PASSWORD: sys.exit( \"错误：请设置 HARBOR_USER 和 HARBOR_PASSWORD 环境变量\" ) session = requests.Session() session.auth = HTTPBasicAuth(HARBOR_USER, HARBOR_PASSWORD) session.verify = True session.headers.update({\"Accept\": \"application/json\"}) return session def get_tags(session): \"\"\"获取仓库全部标签；超时或临时错误时自动重试。\"\"\" repo_path = quote(REPOSITORY, safe=\"\") url = f\"{HARBOR_URL}/api/repositories/{repo_path}/tags\" max_retries = 5 timeout = (10, 180) # 连接超时 10 秒，读取超时 180 秒 for attempt in range(1, max_retries + 1): try: print( f\"正在读取标签（第 {attempt}/{max_retries} 次尝试）……\" ) response = session.get(url, timeout=timeout) if response.status_code != 200: if response.status_code in (429, 500, 502, 503, 504): print( f\"Harbor 暂时返回 HTTP {response.status_code}\" ) else: raise RuntimeError( f\"获取标签失败：HTTP {response.status_code}\\n\" f\"{response.text[:1000]}\" ) else: data = response.json() if not isinstance(data, list): raise RuntimeError( f\"标签 API 返回了非列表数据：{data!r}\" ) print(f\"成功读取 {len(data)} 个标签\") return data except (requests.Timeout, requests.ConnectionError) as exc: print(f\"请求暂时失败：{exc}\") if attempt \u003c max_retries: wait_seconds = min(attempt * 5, 20) print(f\"{wait_seconds} 秒后重试……\") time.sleep(wait_seconds) raise RuntimeError( f\"连续 {max_retries} 次尝试后仍无法获取标签，请检查 Harbor 响应情况\" ) def is_malformed(tag): \"\"\"严格筛选符合全部三个异常条件的标签。\"\"\" return ( tag.get(\"size\") == 0 and tag.get(\"digest\") == \"\" and tag.get(\"created\") == ZERO_CREATED_TIME ) def repair_tag_with_skopeo(tag_name): \"\"\" 先将 Docker Schema 2 格式的 BusyBox 镜像推送到目标 Tag。 只有 skopeo 返回成功，才允许继续执行 DELETE。 \"\"\" destination = ( f\"docker://harbor.bybon.cn/\" f\"{REPOSITORY}:{tag_name}\" ) command = [ \"skopeo\", \"copy\", \"--format\", \"v2s2\", f\"docker-archive:{BUSYBOX_ARCHIVE}\", destination, ] print(f\"[修复] 正在向 Harbor 推送有效 manifest：{tag_name}\") try: result = subprocess.run( command, check=False, text=True, ) except OSError as exc: raise RuntimeError( f\"无法执行 skopeo：{exc}\" ) from exc if result.returncode != 0: raise RuntimeError( f\"skopeo 推送失败，退出码：{result.returncode}\" ) print(f\"[修复成功] {tag_name}\") def delete_tag(session, tag_name): \"\"\"调用 Harbor 1.7.1 旧版 API 删除单个 Tag。\"\"\" repo_path = quote(REPOSITORY, safe=\"\") encoded_tag = quote(tag_name, safe=\"\") url = ( f\"{HARBOR_URL}/api/repositories/{repo_path}\" f\"/tags/{encoded_tag}\" ) return session.delete(url, timeout=30) def verify_tag_deleted(session, tag_name): \"\"\"查询 Tag，确认删除结果。\"\"\" repo_path = quote(REPOSITORY, safe=\"\") encoded_tag = quote(tag_name, safe=\"\") url = ( f\"{HARBOR_URL}/api/repositories/{repo_path}\" f\"/tags/{encoded_tag}\" ) response = session.get(url, timeout=30) if response.status_code == 404: return True if response.status_code == 200: return False raise RuntimeError( f\"验证删除结果失败：HTTP {response.status_code}\\n\" f\"{response.text[:300]}\" ) def main(): parser = argparse.ArgumentParser( description=( \"清理 Harbor 1.7.1 异常标签：\" \"先用 skopeo 修复 manifest，再调用 API 删除\" ) ) parser.add_argument( \"--delete\", action=\"store_true\", help=\"执行实际修复和删除；默认仅扫描预览\", ) parser.add_argument( \"--confirm\", action=\"store_true\", help=\"执行前确认项目和仓库范围\", ) args = parser.parse_args() if args.confirm and not args.delete: parser.error(\"--confirm 必须与 --delete 一起使用\") if not shutil.which(\"skopeo\"): sys.exit(\"错误：系统中未找到 skopeo，请先安装\") session = create_session() print(f\"Harbor: {HARBOR_URL}\") print(f\"Project ID: {PROJECT_ID}\") print(f\"Repository: {REPOSITORY}\") print(f\"镜像归档: {BUSYBOX_ARCHIVE}\") print() print(\"正在读取标签……\") tags = get_tags(session) malformed = [ tag for tag in tags if is_malformed(tag) ] print(f\"\\n标签总数：{len(tags)}\") print(f\"符合异常条件的标签数：{len(malformed)}\") if not malformed: print(\"没有发现符合全部三个条件的异常标签。\") return print(\"\\n待处理标签：\") for tag in malformed: print( f\" {tag.get('name', '')} | \" f\"size={tag.get('size')} | \" f\"digest={tag.get('digest')!r} | \" f\"created={tag.get('created')}\" ) if not args.delete: print(\"\\n当前为预览模式，没有修改或删除任何标签。\") print(\"确认列表无误后，使用 --delete --confirm 执行。\") return # 实际操作前检查本地镜像归档 if not os.path.isfile(BUSYBOX_ARCHIVE): sys.exit( f\"错误：找不到镜像归档文件 {BUSYBOX_ARCHIVE}\" ) if args.confirm: expected = f\"{PROJECT_ID}/{REPOSITORY}\" answer = input( f\"\\n输入 {expected} 确认修复并删除上述标签：\" ).strip() if answer != expected: print(\"确认内容不匹配，取消操作。\") return success = 0 failed = 0 for index, tag in enumerate(malformed, 1): name = tag.get(\"name\") if not isinstance(name, str) or not name: print(f\"[跳过] 第 {index} 个标签没有有效名称\") failed += 1 continue print(f\"\\n[{index}/{len(malformed)}] 处理 Tag：{name}\") # 第一步：用 skopeo 修复 manifest try: repair_tag_with_skopeo(name) except RuntimeError as exc: print(f\"[失败] {name}：{exc}\") print(\"[安全措施] 推送失败，不执行 DELETE\") failed += 1 continue # 第二步：调用 Harbor API 删除 try: response = delete_tag(session, name) if response.status_code not in (200, 202, 204): print( f\"[删除失败] {name} \" f\"(HTTP {response.status_code}): \" f\"{response.text[:300]}\" ) failed += 1 continue print( f\"[DELETE 已接受] {name} \" f\"(HTTP {response.status_code})\" ) except requests.RequestException as exc: print(f\"[删除异常] {name}: {exc}\") failed += 1 continue # 第三步：重新查询，验证 Tag 确实消失 try: if verify_tag_deleted(session, name): print(f\"[成功] {name} 已确认删除\") success += 1 else: print( f\"[验证失败] {name}：\" \"DELETE 已返回成功，但 Tag 仍然存在\" ) failed += 1 except (requests.RequestException, RuntimeError) as exc: print(f\"[验证异常] {name}: {exc}\") failed += 1 print(\"\\n清理结束\") print(f\"确认删除成功：{success}\") print(f\"失败或未能确认：{failed}\") if __name__ == \"__main__\": main() ","wordCount":"737","inLanguage":"zh","image":"https://rendoumi.com/%3Clink%20or%20path%20of%20image%20for%20opengraph,%20twitter-cards%3E","datePublished":"2026-11-05T09:00:00+08:00","dateModified":"2026-11-05T09:00:00+08:00","author":{"@type":"Person","name":"八戒"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://rendoumi.com/posts/20261105-harbor_clear_repo/"},"publisher":{"@type":"Organization","name":"八戒的技术博客","logo":{"@type":"ImageObject","url":"https://rendoumi.com/favicon.ico"}}}</script></head><body id=top><header class=header><nav class=nav><div class=logo><a href=https://rendoumi.com/ accesskey=h title="Home (Alt + H)"><img src=https://rendoumi.com/apple-touch-icon.png alt aria-label=logo height=35>Home</a><div class=logo-switches></div></div><ul id=menu><li><a href=https://rendoumi.com/ title=首页><span>首页</span></a></li><li><a href=https://rendoumi.com/posts/ title=文章><span>文章</span></a></li><li><a href=https://rendoumi.com/archives/ title=归档><span>归档</span></a></li><li><a href=https://blog.rendoumi.com title=生活><span>生活</span>&nbsp;<svg fill="none" shape-rendering="geometricPrecision" stroke="currentcolor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewBox="0 0 24 24" height="12" width="12"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg></a></li><li><a href=https://rendoumi.com/search/ title=搜索><span>搜索</span></a></li></ul></nav></header><main class=main><article class=post-single><header class=post-header><div class=breadcrumbs><a href=https://rendoumi.com/>主页</a>&nbsp;»&nbsp;<a href=https://rendoumi.com/posts/>所有文章</a></div><h1 class="post-title entry-hint-parent">Harbor镜像仓无效镜像的清理
+<span class=entry-hint title=Draft><svg height="35" viewBox="0 -960 960 960" fill="currentcolor"><path d="M160-410v-60h3e2v60H160zm0-165v-60h470v60H160zm0-165v-60h470v60H160zm360 580v-123l221-220q9-9 20-13t22-4q12 0 23 4.5t20 13.5l37 37q9 9 13 20t4 22-4.5 22.5T862.09-380L643-160H520zm3e2-263-37-37 37 37zM580-220h38l121-122-18-19-19-18-122 121v38zm141-141-19-18 37 37-18-19z"/></svg></span></h1><div class=post-meta><span title='2026-11-05 09:00:00 +0800 CST'>2026年11月05日</span>&nbsp;·&nbsp;<span>4 分钟</span>&nbsp;·&nbsp;<span>737 字</span>&nbsp;·&nbsp;<span>八戒</span></div></header><div class=post-content><p>公司的Harbor镜像仓是个无比古早的版本：v1.7.1-c3806525，算是无比笨重</p><p>现在的话，肯定用 zot 来搭建了</p><p>Harbor 由于用了近 10 年了，有很多无效的镜像存在，0字节，删不掉，单个仓都有1400多个了</p><p><img alt=image-20261105131538112 loading=lazy src=/posts/20261105-harbor_clear_repo/image-20261105131538112.png></p><p>想了很久如何把这个破事给了结，终极大法就是扫描出这些损坏的镜像，然后干脆用 busybox 的最小镜像推上去顶替掉，然后再删掉。</p><p>说老实话，过程一点也不简单！！！！</p><p>首先要安装 skopeo，用这个进行推送，因为新版本Docker的格式已经变了，现在直接拉busybox的镜像，docker push 推不上去，格式不兼容！！！先拿一个TAG来测试：</p><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=cl>apt-get install -y skopeo
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>docker pull busybox:1.37-musl
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>docker save busybox:1.37-musl -o /tmp/busybox.tar
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl><span class=nb>export</span> <span class=nv>HARBOR_USER</span><span class=o>=</span>admin
+</span></span><span class=line><span class=cl><span class=nb>export</span> <span class=nv>HARBOR_PASSWORD</span><span class=o>=</span>xxxxxxx
+</span></span><span class=line><span class=cl><span class=nb>export</span> <span class=nv>BAD_TAG</span><span class=o>=</span>tag-release-202511261018.20251126102001
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl><span class=c1># 转换格式，推一个试试</span>
+</span></span><span class=line><span class=cl>skopeo copy   --format v2s2   docker-archive:/tmp/busybox.tar   <span class=s2>&#34;docker://harbor.rendoumi.com/svc/order-service:</span><span class=si>${</span><span class=nv>BAD_TAG</span><span class=si>}</span><span class=s2>&#34;</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl><span class=c1># 然后删除一个试试</span>
+</span></span><span class=line><span class=cl>curl -sS -i -X DELETE   -u <span class=s2>&#34;</span><span class=nv>$HARBOR_USER</span><span class=s2>:</span><span class=nv>$HARBOR_PASSWORD</span><span class=s2>&#34;</span>  <span class=s2>&#34;https://harbor.rendoumi.com/api/repositories/svc/order-service/tags/</span><span class=si>${</span><span class=nv>BAD_TAG</span><span class=si>}</span><span class=s2>&#34;</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl><span class=c1># 回复是200就是没问题了</span>
+</span></span><span class=line><span class=cl>HTTP/1.1 <span class=m>200</span> OK
+</span></span><span class=line><span class=cl>Server: nginx
+</span></span><span class=line><span class=cl>Date: Mon, <span class=m>26</span> Oct <span class=m>2026</span> 12:22:23 GMT
+</span></span><span class=line><span class=cl>Content-Type: text/plain<span class=p>;</span> <span class=nv>charset</span><span class=o>=</span>utf-8
+</span></span><span class=line><span class=cl>Content-Length: <span class=m>0</span>
+</span></span><span class=line><span class=cl>Connection: keep-alive
+</span></span><span class=line><span class=cl>Set-Cookie: <span class=nv>sid</span><span class=o>=</span>xxxxxxxx<span class=p>;</span> <span class=nv>Path</span><span class=o>=</span>/<span class=p>;</span> HttpOnly
+</span></span></code></pre></div><p>然后写个Python3的程序来自动清理吧：</p><p>注意参数，需要从harbor里获得：</p><div class=highlight><pre tabindex=0 class=chroma><code class=language-text data-lang=text><span class=line><span class=cl># Harbor的参数
+</span></span><span class=line><span class=cl>HARBOR_URL = os.getenv(&#34;HARBOR_URL&#34;, &#34;https://harbor.rendoumi.com&#34;).rstrip(&#34;/&#34;)
+</span></span><span class=line><span class=cl>HARBOR_USER = &#34;admin&#34;
+</span></span><span class=line><span class=cl>HARBOR_PASSWORD = &#34;xxxxxxx&#34;
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl># 仅清理指定项目和仓库
+</span></span><span class=line><span class=cl>PROJECT_ID = 2
+</span></span><span class=line><span class=cl>REPOSITORY = &#34;svc/order-service&#34;
+</span></span></code></pre></div><p>运行方法：</p><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=cl><span class=c1># 先预跑一遍，看看</span>
+</span></span><span class=line><span class=cl>./clean_harbor.py
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl><span class=c1># 来吧，真的动手删除</span>
+</span></span><span class=line><span class=cl>./clean_harbor.py --delete --confirm
+</span></span></code></pre></div><p>clear_harbor.py的内容如下：</p><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=cl><span class=cp>#!/usr/bin/env python3
+</span></span></span><span class=line><span class=cl><span class=cp></span>
+</span></span><span class=line><span class=cl>import os
+</span></span><span class=line><span class=cl>import sys
+</span></span><span class=line><span class=cl>import argparse
+</span></span><span class=line><span class=cl>import subprocess
+</span></span><span class=line><span class=cl>import shutil
+</span></span><span class=line><span class=cl>from urllib.parse import quote
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>import requests
+</span></span><span class=line><span class=cl>from requests.auth import HTTPBasicAuth
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl><span class=nv>HARBOR_URL</span> <span class=o>=</span> os.getenv<span class=o>(</span><span class=s2>&#34;HARBOR_URL&#34;</span>, <span class=s2>&#34;https://harbor.rendoumi.com&#34;</span><span class=o>)</span>.rstrip<span class=o>(</span><span class=s2>&#34;/&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl><span class=nv>HARBOR_USER</span> <span class=o>=</span> <span class=s2>&#34;admin&#34;</span>
+</span></span><span class=line><span class=cl><span class=nv>HARBOR_PASSWORD</span> <span class=o>=</span> <span class=s2>&#34;xxxxxxx&#34;</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl><span class=c1># 仅清理指定项目和仓库</span>
+</span></span><span class=line><span class=cl><span class=nv>PROJECT_ID</span> <span class=o>=</span> <span class=m>2</span>
+</span></span><span class=line><span class=cl><span class=nv>REPOSITORY</span> <span class=o>=</span> <span class=s2>&#34;svc/order-service&#34;</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl><span class=c1># 用于修复异常 Tag 的本地镜像归档</span>
+</span></span><span class=line><span class=cl><span class=nv>BUSYBOX_ARCHIVE</span> <span class=o>=</span> <span class=s2>&#34;/tmp/busybox.tar&#34;</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl><span class=c1># 异常 Tag 的三个特征必须同时满足</span>
+</span></span><span class=line><span class=cl><span class=nv>ZERO_CREATED_TIME</span> <span class=o>=</span> <span class=s2>&#34;0001-01-01T00:00:00Z&#34;</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>def create_session<span class=o>()</span>:
+</span></span><span class=line><span class=cl>    <span class=k>if</span> not HARBOR_USER or not HARBOR_PASSWORD:
+</span></span><span class=line><span class=cl>        sys.exit<span class=o>(</span>
+</span></span><span class=line><span class=cl>            <span class=s2>&#34;错误：请设置 HARBOR_USER 和 HARBOR_PASSWORD 环境变量&#34;</span>
+</span></span><span class=line><span class=cl>        <span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=nv>session</span> <span class=o>=</span> requests.Session<span class=o>()</span>
+</span></span><span class=line><span class=cl>    session.auth <span class=o>=</span> HTTPBasicAuth<span class=o>(</span>HARBOR_USER, HARBOR_PASSWORD<span class=o>)</span>
+</span></span><span class=line><span class=cl>    session.verify <span class=o>=</span> True
+</span></span><span class=line><span class=cl>    session.headers.update<span class=o>({</span><span class=s2>&#34;Accept&#34;</span>: <span class=s2>&#34;application/json&#34;</span><span class=o>})</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=k>return</span> session
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>def get_tags<span class=o>(</span>session<span class=o>)</span>:
+</span></span><span class=line><span class=cl>    <span class=s2>&#34;&#34;&#34;获取仓库全部标签；超时或临时错误时自动重试。&#34;&#34;&#34;</span>
+</span></span><span class=line><span class=cl>    <span class=nv>repo_path</span> <span class=o>=</span> quote<span class=o>(</span>REPOSITORY, <span class=nv>safe</span><span class=o>=</span><span class=s2>&#34;&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>    <span class=nv>url</span> <span class=o>=</span> f<span class=s2>&#34;{HARBOR_URL}/api/repositories/{repo_path}/tags&#34;</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=nv>max_retries</span> <span class=o>=</span> <span class=m>5</span>
+</span></span><span class=line><span class=cl>    <span class=nv>timeout</span> <span class=o>=</span> <span class=o>(</span>10, 180<span class=o>)</span>  <span class=c1># 连接超时 10 秒，读取超时 180 秒</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=k>for</span> attempt in range<span class=o>(</span>1, max_retries + 1<span class=o>)</span>:
+</span></span><span class=line><span class=cl>        try:
+</span></span><span class=line><span class=cl>            print<span class=o>(</span>
+</span></span><span class=line><span class=cl>                f<span class=s2>&#34;正在读取标签（第 {attempt}/{max_retries} 次尝试）……&#34;</span>
+</span></span><span class=line><span class=cl>            <span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>            <span class=nv>response</span> <span class=o>=</span> session.get<span class=o>(</span>url, <span class=nv>timeout</span><span class=o>=</span>timeout<span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>            <span class=k>if</span> response.status_code !<span class=o>=</span> 200:
+</span></span><span class=line><span class=cl>                <span class=k>if</span> response.status_code in <span class=o>(</span>429, 500, 502, 503, 504<span class=o>)</span>:
+</span></span><span class=line><span class=cl>                    print<span class=o>(</span>
+</span></span><span class=line><span class=cl>                        f<span class=s2>&#34;Harbor 暂时返回 HTTP {response.status_code}&#34;</span>
+</span></span><span class=line><span class=cl>                    <span class=o>)</span>
+</span></span><span class=line><span class=cl>                <span class=k>else</span>:
+</span></span><span class=line><span class=cl>                    raise RuntimeError<span class=o>(</span>
+</span></span><span class=line><span class=cl>                        f<span class=s2>&#34;获取标签失败：HTTP {response.status_code}\n&#34;</span>
+</span></span><span class=line><span class=cl>                        f<span class=s2>&#34;{response.text[:1000]}&#34;</span>
+</span></span><span class=line><span class=cl>                    <span class=o>)</span>
+</span></span><span class=line><span class=cl>            <span class=k>else</span>:
+</span></span><span class=line><span class=cl>                <span class=nv>data</span> <span class=o>=</span> response.json<span class=o>()</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>                <span class=k>if</span> not isinstance<span class=o>(</span>data, list<span class=o>)</span>:
+</span></span><span class=line><span class=cl>                    raise RuntimeError<span class=o>(</span>
+</span></span><span class=line><span class=cl>                        f<span class=s2>&#34;标签 API 返回了非列表数据：{data!r}&#34;</span>
+</span></span><span class=line><span class=cl>                    <span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>                print<span class=o>(</span>f<span class=s2>&#34;成功读取 {len(data)} 个标签&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>                <span class=k>return</span> data
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>        except <span class=o>(</span>requests.Timeout, requests.ConnectionError<span class=o>)</span> as exc:
+</span></span><span class=line><span class=cl>            print<span class=o>(</span>f<span class=s2>&#34;请求暂时失败：{exc}&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>        <span class=k>if</span> attempt &lt; max_retries:
+</span></span><span class=line><span class=cl>            <span class=nv>wait_seconds</span> <span class=o>=</span> min<span class=o>(</span>attempt * 5, 20<span class=o>)</span>
+</span></span><span class=line><span class=cl>            print<span class=o>(</span>f<span class=s2>&#34;{wait_seconds} 秒后重试……&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>            time.sleep<span class=o>(</span>wait_seconds<span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    raise RuntimeError<span class=o>(</span>
+</span></span><span class=line><span class=cl>        f<span class=s2>&#34;连续 {max_retries} 次尝试后仍无法获取标签，请检查 Harbor 响应情况&#34;</span>
+</span></span><span class=line><span class=cl>    <span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>def is_malformed<span class=o>(</span>tag<span class=o>)</span>:
+</span></span><span class=line><span class=cl>    <span class=s2>&#34;&#34;&#34;严格筛选符合全部三个异常条件的标签。&#34;&#34;&#34;</span>
+</span></span><span class=line><span class=cl>    <span class=k>return</span> <span class=o>(</span>
+</span></span><span class=line><span class=cl>        tag.get<span class=o>(</span><span class=s2>&#34;size&#34;</span><span class=o>)</span> <span class=o>==</span> <span class=m>0</span>
+</span></span><span class=line><span class=cl>        and tag.get<span class=o>(</span><span class=s2>&#34;digest&#34;</span><span class=o>)</span> <span class=o>==</span> <span class=s2>&#34;&#34;</span>
+</span></span><span class=line><span class=cl>        and tag.get<span class=o>(</span><span class=s2>&#34;created&#34;</span><span class=o>)</span> <span class=o>==</span> ZERO_CREATED_TIME
+</span></span><span class=line><span class=cl>    <span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>def repair_tag_with_skopeo<span class=o>(</span>tag_name<span class=o>)</span>:
+</span></span><span class=line><span class=cl>    <span class=s2>&#34;&#34;&#34;
+</span></span></span><span class=line><span class=cl><span class=s2>    先将 Docker Schema 2 格式的 BusyBox 镜像推送到目标 Tag。
+</span></span></span><span class=line><span class=cl><span class=s2>
+</span></span></span><span class=line><span class=cl><span class=s2>    只有 skopeo 返回成功，才允许继续执行 DELETE。
+</span></span></span><span class=line><span class=cl><span class=s2>    &#34;&#34;&#34;</span>
+</span></span><span class=line><span class=cl>    <span class=nv>destination</span> <span class=o>=</span> <span class=o>(</span>
+</span></span><span class=line><span class=cl>        f<span class=s2>&#34;docker://harbor.bybon.cn/&#34;</span>
+</span></span><span class=line><span class=cl>        f<span class=s2>&#34;{REPOSITORY}:{tag_name}&#34;</span>
+</span></span><span class=line><span class=cl>    <span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=nb>command</span> <span class=o>=</span> <span class=o>[</span>
+</span></span><span class=line><span class=cl>        <span class=s2>&#34;skopeo&#34;</span>,
+</span></span><span class=line><span class=cl>        <span class=s2>&#34;copy&#34;</span>,
+</span></span><span class=line><span class=cl>        <span class=s2>&#34;--format&#34;</span>,
+</span></span><span class=line><span class=cl>        <span class=s2>&#34;v2s2&#34;</span>,
+</span></span><span class=line><span class=cl>        f<span class=s2>&#34;docker-archive:{BUSYBOX_ARCHIVE}&#34;</span>,
+</span></span><span class=line><span class=cl>        destination,
+</span></span><span class=line><span class=cl>    <span class=o>]</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    print<span class=o>(</span>f<span class=s2>&#34;[修复] 正在向 Harbor 推送有效 manifest：{tag_name}&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    try:
+</span></span><span class=line><span class=cl>        <span class=nv>result</span> <span class=o>=</span> subprocess.run<span class=o>(</span>
+</span></span><span class=line><span class=cl>            command,
+</span></span><span class=line><span class=cl>            <span class=nv>check</span><span class=o>=</span>False,
+</span></span><span class=line><span class=cl>            <span class=nv>text</span><span class=o>=</span>True,
+</span></span><span class=line><span class=cl>        <span class=o>)</span>
+</span></span><span class=line><span class=cl>    except OSError as exc:
+</span></span><span class=line><span class=cl>        raise RuntimeError<span class=o>(</span>
+</span></span><span class=line><span class=cl>            f<span class=s2>&#34;无法执行 skopeo：{exc}&#34;</span>
+</span></span><span class=line><span class=cl>        <span class=o>)</span> from exc
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=k>if</span> result.returncode !<span class=o>=</span> 0:
+</span></span><span class=line><span class=cl>        raise RuntimeError<span class=o>(</span>
+</span></span><span class=line><span class=cl>            f<span class=s2>&#34;skopeo 推送失败，退出码：{result.returncode}&#34;</span>
+</span></span><span class=line><span class=cl>        <span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    print<span class=o>(</span>f<span class=s2>&#34;[修复成功] {tag_name}&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>def delete_tag<span class=o>(</span>session, tag_name<span class=o>)</span>:
+</span></span><span class=line><span class=cl>    <span class=s2>&#34;&#34;&#34;调用 Harbor 1.7.1 旧版 API 删除单个 Tag。&#34;&#34;&#34;</span>
+</span></span><span class=line><span class=cl>    <span class=nv>repo_path</span> <span class=o>=</span> quote<span class=o>(</span>REPOSITORY, <span class=nv>safe</span><span class=o>=</span><span class=s2>&#34;&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>    <span class=nv>encoded_tag</span> <span class=o>=</span> quote<span class=o>(</span>tag_name, <span class=nv>safe</span><span class=o>=</span><span class=s2>&#34;&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=nv>url</span> <span class=o>=</span> <span class=o>(</span>
+</span></span><span class=line><span class=cl>        f<span class=s2>&#34;{HARBOR_URL}/api/repositories/{repo_path}&#34;</span>
+</span></span><span class=line><span class=cl>        f<span class=s2>&#34;/tags/{encoded_tag}&#34;</span>
+</span></span><span class=line><span class=cl>    <span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=k>return</span> session.delete<span class=o>(</span>url, <span class=nv>timeout</span><span class=o>=</span>30<span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>def verify_tag_deleted<span class=o>(</span>session, tag_name<span class=o>)</span>:
+</span></span><span class=line><span class=cl>    <span class=s2>&#34;&#34;&#34;查询 Tag，确认删除结果。&#34;&#34;&#34;</span>
+</span></span><span class=line><span class=cl>    <span class=nv>repo_path</span> <span class=o>=</span> quote<span class=o>(</span>REPOSITORY, <span class=nv>safe</span><span class=o>=</span><span class=s2>&#34;&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>    <span class=nv>encoded_tag</span> <span class=o>=</span> quote<span class=o>(</span>tag_name, <span class=nv>safe</span><span class=o>=</span><span class=s2>&#34;&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=nv>url</span> <span class=o>=</span> <span class=o>(</span>
+</span></span><span class=line><span class=cl>        f<span class=s2>&#34;{HARBOR_URL}/api/repositories/{repo_path}&#34;</span>
+</span></span><span class=line><span class=cl>        f<span class=s2>&#34;/tags/{encoded_tag}&#34;</span>
+</span></span><span class=line><span class=cl>    <span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=nv>response</span> <span class=o>=</span> session.get<span class=o>(</span>url, <span class=nv>timeout</span><span class=o>=</span>30<span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=k>if</span> response.status_code <span class=o>==</span> 404:
+</span></span><span class=line><span class=cl>        <span class=k>return</span> True
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=k>if</span> response.status_code <span class=o>==</span> 200:
+</span></span><span class=line><span class=cl>        <span class=k>return</span> False
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    raise RuntimeError<span class=o>(</span>
+</span></span><span class=line><span class=cl>        f<span class=s2>&#34;验证删除结果失败：HTTP {response.status_code}\n&#34;</span>
+</span></span><span class=line><span class=cl>        f<span class=s2>&#34;{response.text[:300]}&#34;</span>
+</span></span><span class=line><span class=cl>    <span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>def main<span class=o>()</span>:
+</span></span><span class=line><span class=cl>    <span class=nv>parser</span> <span class=o>=</span> argparse.ArgumentParser<span class=o>(</span>
+</span></span><span class=line><span class=cl>        <span class=nv>description</span><span class=o>=(</span>
+</span></span><span class=line><span class=cl>            <span class=s2>&#34;清理 Harbor 1.7.1 异常标签：&#34;</span>
+</span></span><span class=line><span class=cl>            <span class=s2>&#34;先用 skopeo 修复 manifest，再调用 API 删除&#34;</span>
+</span></span><span class=line><span class=cl>        <span class=o>)</span>
+</span></span><span class=line><span class=cl>    <span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    parser.add_argument<span class=o>(</span>
+</span></span><span class=line><span class=cl>        <span class=s2>&#34;--delete&#34;</span>,
+</span></span><span class=line><span class=cl>        <span class=nv>action</span><span class=o>=</span><span class=s2>&#34;store_true&#34;</span>,
+</span></span><span class=line><span class=cl>        <span class=nv>help</span><span class=o>=</span><span class=s2>&#34;执行实际修复和删除；默认仅扫描预览&#34;</span>,
+</span></span><span class=line><span class=cl>    <span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    parser.add_argument<span class=o>(</span>
+</span></span><span class=line><span class=cl>        <span class=s2>&#34;--confirm&#34;</span>,
+</span></span><span class=line><span class=cl>        <span class=nv>action</span><span class=o>=</span><span class=s2>&#34;store_true&#34;</span>,
+</span></span><span class=line><span class=cl>        <span class=nv>help</span><span class=o>=</span><span class=s2>&#34;执行前确认项目和仓库范围&#34;</span>,
+</span></span><span class=line><span class=cl>    <span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=nv>args</span> <span class=o>=</span> parser.parse_args<span class=o>()</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=k>if</span> args.confirm and not args.delete:
+</span></span><span class=line><span class=cl>        parser.error<span class=o>(</span><span class=s2>&#34;--confirm 必须与 --delete 一起使用&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=k>if</span> not shutil.which<span class=o>(</span><span class=s2>&#34;skopeo&#34;</span><span class=o>)</span>:
+</span></span><span class=line><span class=cl>        sys.exit<span class=o>(</span><span class=s2>&#34;错误：系统中未找到 skopeo，请先安装&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=nv>session</span> <span class=o>=</span> create_session<span class=o>()</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    print<span class=o>(</span>f<span class=s2>&#34;Harbor:     {HARBOR_URL}&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>    print<span class=o>(</span>f<span class=s2>&#34;Project ID: {PROJECT_ID}&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>    print<span class=o>(</span>f<span class=s2>&#34;Repository: {REPOSITORY}&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>    print<span class=o>(</span>f<span class=s2>&#34;镜像归档:   {BUSYBOX_ARCHIVE}&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>    print<span class=o>()</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    print<span class=o>(</span><span class=s2>&#34;正在读取标签……&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>    <span class=nv>tags</span> <span class=o>=</span> get_tags<span class=o>(</span>session<span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=nv>malformed</span> <span class=o>=</span> <span class=o>[</span>
+</span></span><span class=line><span class=cl>        tag <span class=k>for</span> tag in tags
+</span></span><span class=line><span class=cl>        <span class=k>if</span> is_malformed<span class=o>(</span>tag<span class=o>)</span>
+</span></span><span class=line><span class=cl>    <span class=o>]</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    print<span class=o>(</span>f<span class=s2>&#34;\n标签总数：{len(tags)}&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>    print<span class=o>(</span>f<span class=s2>&#34;符合异常条件的标签数：{len(malformed)}&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=k>if</span> not malformed:
+</span></span><span class=line><span class=cl>        print<span class=o>(</span><span class=s2>&#34;没有发现符合全部三个条件的异常标签。&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>        <span class=k>return</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    print<span class=o>(</span><span class=s2>&#34;\n待处理标签：&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=k>for</span> tag in malformed:
+</span></span><span class=line><span class=cl>        print<span class=o>(</span>
+</span></span><span class=line><span class=cl>            f<span class=s2>&#34;  {tag.get(&#39;name&#39;, &#39;&lt;unknown&gt;&#39;)} | &#34;</span>
+</span></span><span class=line><span class=cl>            f<span class=s2>&#34;size={tag.get(&#39;size&#39;)} | &#34;</span>
+</span></span><span class=line><span class=cl>            f<span class=s2>&#34;digest={tag.get(&#39;digest&#39;)!r} | &#34;</span>
+</span></span><span class=line><span class=cl>            f<span class=s2>&#34;created={tag.get(&#39;created&#39;)}&#34;</span>
+</span></span><span class=line><span class=cl>        <span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=k>if</span> not args.delete:
+</span></span><span class=line><span class=cl>        print<span class=o>(</span><span class=s2>&#34;\n当前为预览模式，没有修改或删除任何标签。&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>        print<span class=o>(</span><span class=s2>&#34;确认列表无误后，使用 --delete --confirm 执行。&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>        <span class=k>return</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=c1># 实际操作前检查本地镜像归档</span>
+</span></span><span class=line><span class=cl>    <span class=k>if</span> not os.path.isfile<span class=o>(</span>BUSYBOX_ARCHIVE<span class=o>)</span>:
+</span></span><span class=line><span class=cl>        sys.exit<span class=o>(</span>
+</span></span><span class=line><span class=cl>            f<span class=s2>&#34;错误：找不到镜像归档文件 {BUSYBOX_ARCHIVE}&#34;</span>
+</span></span><span class=line><span class=cl>        <span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=k>if</span> args.confirm:
+</span></span><span class=line><span class=cl>        <span class=nv>expected</span> <span class=o>=</span> f<span class=s2>&#34;{PROJECT_ID}/{REPOSITORY}&#34;</span>
+</span></span><span class=line><span class=cl>        <span class=nv>answer</span> <span class=o>=</span> input<span class=o>(</span>
+</span></span><span class=line><span class=cl>            f<span class=s2>&#34;\n输入 {expected} 确认修复并删除上述标签：&#34;</span>
+</span></span><span class=line><span class=cl>        <span class=o>)</span>.strip<span class=o>()</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>        <span class=k>if</span> answer !<span class=o>=</span> expected:
+</span></span><span class=line><span class=cl>            print<span class=o>(</span><span class=s2>&#34;确认内容不匹配，取消操作。&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>            <span class=k>return</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=nv>success</span> <span class=o>=</span> <span class=m>0</span>
+</span></span><span class=line><span class=cl>    <span class=nv>failed</span> <span class=o>=</span> <span class=m>0</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=k>for</span> index, tag in enumerate<span class=o>(</span>malformed, 1<span class=o>)</span>:
+</span></span><span class=line><span class=cl>        <span class=nv>name</span> <span class=o>=</span> tag.get<span class=o>(</span><span class=s2>&#34;name&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>        <span class=k>if</span> not isinstance<span class=o>(</span>name, str<span class=o>)</span> or not name:
+</span></span><span class=line><span class=cl>            print<span class=o>(</span>f<span class=s2>&#34;[跳过] 第 {index} 个标签没有有效名称&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>            <span class=nv>failed</span> <span class=o>+=</span> <span class=m>1</span>
+</span></span><span class=line><span class=cl>            <span class=k>continue</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>        print<span class=o>(</span>f<span class=s2>&#34;\n[{index}/{len(malformed)}] 处理 Tag：{name}&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>        <span class=c1># 第一步：用 skopeo 修复 manifest</span>
+</span></span><span class=line><span class=cl>        try:
+</span></span><span class=line><span class=cl>            repair_tag_with_skopeo<span class=o>(</span>name<span class=o>)</span>
+</span></span><span class=line><span class=cl>        except RuntimeError as exc:
+</span></span><span class=line><span class=cl>            print<span class=o>(</span>f<span class=s2>&#34;[失败] {name}：{exc}&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>            print<span class=o>(</span><span class=s2>&#34;[安全措施] 推送失败，不执行 DELETE&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>            <span class=nv>failed</span> <span class=o>+=</span> <span class=m>1</span>
+</span></span><span class=line><span class=cl>            <span class=k>continue</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>        <span class=c1># 第二步：调用 Harbor API 删除</span>
+</span></span><span class=line><span class=cl>        try:
+</span></span><span class=line><span class=cl>            <span class=nv>response</span> <span class=o>=</span> delete_tag<span class=o>(</span>session, name<span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>            <span class=k>if</span> response.status_code not in <span class=o>(</span>200, 202, 204<span class=o>)</span>:
+</span></span><span class=line><span class=cl>                print<span class=o>(</span>
+</span></span><span class=line><span class=cl>                    f<span class=s2>&#34;[删除失败] {name} &#34;</span>
+</span></span><span class=line><span class=cl>                    f<span class=s2>&#34;(HTTP {response.status_code}): &#34;</span>
+</span></span><span class=line><span class=cl>                    f<span class=s2>&#34;{response.text[:300]}&#34;</span>
+</span></span><span class=line><span class=cl>                <span class=o>)</span>
+</span></span><span class=line><span class=cl>                <span class=nv>failed</span> <span class=o>+=</span> <span class=m>1</span>
+</span></span><span class=line><span class=cl>                <span class=k>continue</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>            print<span class=o>(</span>
+</span></span><span class=line><span class=cl>                f<span class=s2>&#34;[DELETE 已接受] {name} &#34;</span>
+</span></span><span class=line><span class=cl>                f<span class=s2>&#34;(HTTP {response.status_code})&#34;</span>
+</span></span><span class=line><span class=cl>            <span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>        except requests.RequestException as exc:
+</span></span><span class=line><span class=cl>            print<span class=o>(</span>f<span class=s2>&#34;[删除异常] {name}: {exc}&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>            <span class=nv>failed</span> <span class=o>+=</span> <span class=m>1</span>
+</span></span><span class=line><span class=cl>            <span class=k>continue</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>        <span class=c1># 第三步：重新查询，验证 Tag 确实消失</span>
+</span></span><span class=line><span class=cl>        try:
+</span></span><span class=line><span class=cl>            <span class=k>if</span> verify_tag_deleted<span class=o>(</span>session, name<span class=o>)</span>:
+</span></span><span class=line><span class=cl>                print<span class=o>(</span>f<span class=s2>&#34;[成功] {name} 已确认删除&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>                <span class=nv>success</span> <span class=o>+=</span> <span class=m>1</span>
+</span></span><span class=line><span class=cl>            <span class=k>else</span>:
+</span></span><span class=line><span class=cl>                print<span class=o>(</span>
+</span></span><span class=line><span class=cl>                    f<span class=s2>&#34;[验证失败] {name}：&#34;</span>
+</span></span><span class=line><span class=cl>                    <span class=s2>&#34;DELETE 已返回成功，但 Tag 仍然存在&#34;</span>
+</span></span><span class=line><span class=cl>                <span class=o>)</span>
+</span></span><span class=line><span class=cl>                <span class=nv>failed</span> <span class=o>+=</span> <span class=m>1</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>        except <span class=o>(</span>requests.RequestException, RuntimeError<span class=o>)</span> as exc:
+</span></span><span class=line><span class=cl>            print<span class=o>(</span>f<span class=s2>&#34;[验证异常] {name}: {exc}&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>            <span class=nv>failed</span> <span class=o>+=</span> <span class=m>1</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    print<span class=o>(</span><span class=s2>&#34;\n清理结束&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>    print<span class=o>(</span>f<span class=s2>&#34;确认删除成功：{success}&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>    print<span class=o>(</span>f<span class=s2>&#34;失败或未能确认：{failed}&#34;</span><span class=o>)</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl><span class=k>if</span> <span class=nv>__name__</span> <span class=o>==</span> <span class=s2>&#34;__main__&#34;</span>:
+</span></span><span class=line><span class=cl>    main<span class=o>()</span>
+</span></span></code></pre></div></div><footer class=post-footer><ul class=post-tags></ul><nav class=paginav><a class=next href=https://rendoumi.com/posts/20260813-math-to-manim/><span class=title>下一页 »</span><br><span>Math-to-Manim把严肃的数学和物理提示词变成 Manim 讲解视频</span></a></nav></footer><div id=comments></div><script src=https://cwd.js.org/cwd.js></script><script>const comments=new CWDComments({el:"#comments",apiBaseUrl:"https://cwd.rendoumi.qzz.io"});comments.mount()</script></article></main><footer class=footer><span>Copyright © 2020-2025 Zhang Ranrui. All Rights Reserved.</span><br>·
+<span>Powered by
+<a href=https://gohugo.io/ rel="noopener noreferrer" target=_blank>Hugo</a> &
+        <a href=https://github.com/adityatelange/hugo-PaperMod/ rel=noopener target=_blank>PaperMod</a></span></footer><a href=#top aria-label="go to top" title="Go to Top (Alt + G)" class=top-link id=top-link accesskey=g><svg viewBox="0 0 12 6" fill="currentcolor"><path d="M12 6H0l6-6z"/></svg>
+</a><script>let menu=document.getElementById("menu");if(menu){const e=localStorage.getItem("menu-scroll-position");e&&(menu.scrollLeft=parseInt(e,10)),menu.onscroll=function(){localStorage.setItem("menu-scroll-position",menu.scrollLeft)}}document.querySelectorAll('a[href^="#"]').forEach(e=>{e.addEventListener("click",function(e){e.preventDefault();var t=this.getAttribute("href").substr(1);window.matchMedia("(prefers-reduced-motion: reduce)").matches?document.querySelector(`[id='${decodeURIComponent(t)}']`).scrollIntoView():document.querySelector(`[id='${decodeURIComponent(t)}']`).scrollIntoView({behavior:"smooth"}),t==="top"?history.replaceState(null,null," "):history.pushState(null,null,`#${t}`)})})</script><script>var mybutton=document.getElementById("top-link");window.onscroll=function(){document.body.scrollTop>800||document.documentElement.scrollTop>800?(mybutton.style.visibility="visible",mybutton.style.opacity="1"):(mybutton.style.visibility="hidden",mybutton.style.opacity="0")}</script></body></html>
